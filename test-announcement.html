@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Announcement Creation</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #1a1a1a; color: #fff; }
+        input, textarea, select { width: 100%; margin: 10px 0; padding: 8px; }
+        button { padding: 10px 20px; background: #6366f1; color: white; border: none; cursor: pointer; }
+        #result { margin-top: 20px; padding: 10px; background: #2a2a2a; white-space: pre-wrap; }
+        .error { color: #ff6b6b; }
+        .success { color: #51cf66; }
+    </style>
+</head>
+<body>
+    <h1>Test Announcement Creation</h1>
+    
+    <label>Token (from localStorage):</label>
+    <input type="text" id="token" />
+    
+    <label>Title:</label>
+    <input type="text" id="title" value="Test Announcement" />
+    
+    <label>Content:</label>
+    <textarea id="content" rows="3">This is a test announcement</textarea>
+    
+    <label>Type:</label>
+    <select id="type">
+        <option value="GENERAL">GENERAL</option>
+        <option value="URGENT">URGENT</option>
+        <option value="EVENT">EVENT</option>
+        <option value="EXAM">EXAM</option>
+        <option value="HOLIDAY">HOLIDAY</option>
+    </select>
+    
+    <label>Target Audience:</label>
+    <select id="targetAudience">
+        <option value="ALL">ALL</option>
+        <option value="STUDENTS">STUDENTS</option>
+        <option value="FACULTY">FACULTY</option>
+        <option value="DEPARTMENT_SPECIFIC">DEPARTMENT_SPECIFIC</option>
+    </select>
+    
+    <label>Department (optional):</label>
+    <input type="text" id="department" value="" />
+    
+    <button onclick="createAnnouncement()">Create Announcement</button>
+    
+    <div id="result"></div>
+    
+    <script>
+        // Auto-load token from localStorage if running in same domain
+        try {
+            const token = localStorage.getItem('token');
+            if (token) document.getElementById('token').value = token;
+        } catch (e) {}
+        
+        async function createAnnouncement() {
+            const result = document.getElementById('result');
+            result.textContent = 'Sending request...';
+            result.className = '';
+            
+            const token = document.getElementById('token').value;
+            const payload = {
+                title: document.getElementById('title').value,
+                content: document.getElementById('content').value,
+                type: document.getElementById('type').value,
+                targetAudience: document.getElementById('targetAudience').value,
+                department: document.getElementById('department').value || null
+            };
+            
+            console.log('Payload:', payload);
+            
+            try {
+                const startTime = performance.now();
+                const response = await fetch('http://localhost:8080/api/announcements', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+                
+                const latency = Math.round(performance.now() - startTime);
+                const status = response.status;
+                const statusText = response.statusText;
+                
+                let responseData;
+                const contentType = response.headers.get('content-type');
+                if (contentType && contentType.includes('application/json')) {
+                    responseData = await response.json();
+                } else {
+                    responseData = await response.text();
+                }
+                
+                if (response.ok) {
+                    result.className = 'success';
+                    result.textContent = `✓ Success (${latency}ms)\n\nStatus: ${status} ${statusText}\n\nResponse:\n${JSON.stringify(responseData, null, 2)}`;
+                } else {
+                    result.className = 'error';
+                    result.textContent = `✗ Failed (${latency}ms)\n\nStatus: ${status} ${statusText}\n\nResponse:\n${JSON.stringify(responseData, null, 2)}`;
+                }
+            } catch (error) {
+                result.className = 'error';
+                result.textContent = `✗ Error:\n${error.message}\n\n${error.stack}`;
+            }
+        }
+    </script>
+</body>
+</html>
